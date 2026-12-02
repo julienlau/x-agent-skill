@@ -36,6 +36,16 @@ founder`. Pass the same `--account` to every other `account.py` call.
 If `../x-post/account.py` is not there (this skill was copied on its own),
 ask the user which voice file to read, and publish nothing.
 
+Acting on X (a post, a reply, a like, a follow, a DM) goes only through the
+account's own command, `x-<name>` (it runs `verify` first; `x-<name>-xurl`
+for DMs and mentions), or through
+`python3 ../x-post/account.py verify --account <name>`, then
+`python3 ../x-post/account.py exec --account <name> -- <cli> ...`.
+Never run `twitter`, `xurl` or any other X tool directly, even when the user
+asks you to post: a bare tool acts as whichever account its cookies or tokens
+hold, which can be another account. If `verify` fails or `<name>.env` is
+missing, act on nothing and tell the user why.
+
 ## Thread, long post, or single post
 
 Decide this before writing anything, and say which one and why:

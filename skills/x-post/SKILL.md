@@ -38,6 +38,16 @@ what it prints: the files to read, in order. There is no default account: if
 the request names none, ask the user. "In my founder voice" adds `--tone
 founder`. Pass the same `--account` to every other `account.py` call.
 
+Acting on X (a post, a reply, a like, a follow, a DM) goes only through the
+account's own command, `x-<name>` (it runs `verify` first; `x-<name>-xurl`
+for DMs and mentions), or through
+`python3 account.py verify --account <name>`, then
+`python3 account.py exec --account <name> -- <cli> ...`.
+Never run `twitter`, `xurl` or any other X tool directly, even when the user
+asks you to post: a bare tool acts as whichever account its cookies or tokens
+hold, which can be another account. If `verify` fails or `<name>.env` is
+missing, act on nothing and tell the user why.
+
 ## Before you write
 
 1. If the account's voice file is still the blank template, ask for **five of the

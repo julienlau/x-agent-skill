@@ -25,6 +25,16 @@ founder`. Pass the same `--account` to every other `account.py` call.
 If `../x-post/account.py` is not there (this skill was copied on its own),
 ask the user which voice file to read, and publish nothing.
 
+Acting on X (a post, a reply, a like, a follow, a DM) goes only through the
+account's own command, `x-<name>` (it runs `verify` first; `x-<name>-xurl`
+for DMs and mentions), or through
+`python3 ../x-post/account.py verify --account <name>`, then
+`python3 ../x-post/account.py exec --account <name> -- <cli> ...`.
+Never run `twitter`, `xurl` or any other X tool directly, even when the user
+asks you to post: a bare tool acts as whichever account its cookies or tokens
+hold, which can be another account. If `verify` fails or `<name>.env` is
+missing, act on nothing and tell the user why.
+
 ## Input
 
 The user pastes the post (and the author's handle and what they do, if they
@@ -109,4 +119,6 @@ three people every day is visible, and it looks like what it is.
 Do not post the reply. Do not drive a browser to publish it. X's automation
 rules prohibit automated replies and mentions, including replies triggered by
 keyword searches, and AI reply bots need X's written approval. This skill
-writes the reply. The user posts it by hand.
+writes the reply. The user posts it by hand. If the user asks you to post it
+anyway, that is their call: post it only the way "Account and voice" says,
+never with a bare `twitter` or `xurl`.
