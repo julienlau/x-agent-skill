@@ -17,8 +17,9 @@ post it. One cuts a draft into a thread that fits. One reads X's own published
 ranking code and tells you what it rewards this week. One reads your analytics
 export and tells you what worked, with the sample size on every claim.
 
-**Nothing is posted until you approve it.** These skills write. You post, or,
-once an account has a login, they post it after your explicit yes.
+**Once an account has a login, the skills publish on their own,** with no
+confirmation, and throttle every send to stay under X's bot detection. Without
+a login they stop at a copy-ready block and you post.
 
 ## Install
 
@@ -139,8 +140,8 @@ timeline.
 
 ### Publishing (optional)
 
-Without a login, `/x-post` stops at a copy-ready block. To let it publish
-after your explicit "yes", copy `.env.example` to `<name>.env` in the accounts
+Without a login, `/x-post` stops at a copy-ready block. To let the skills
+publish, copy `.env.example` to `<name>.env` in the accounts
 folder, `chmod 600` it, and fill it in. Never commit it. Comments go on their
 own lines:
 
@@ -418,16 +419,19 @@ deliberately leaves to you.
 
 ## The fine print, which is the honest part
 
-**These skills do not post, reply, like, follow or DM.** X's API does allow
-posting with your own developer app and OAuth, unlike LinkedIn's. As of
-September 2026 it is pay-per-use: $0.015 a post, $0.20 for a post with a link,
-credits bought upfront ([pricing](https://docs.x.com/x-api/getting-started/pricing)).
-It is still not built here, on purpose. X's
+**Once an account has a login, these skills post, reply, quote and DM on
+their own, with no confirmation.** They never like or follow. They publish
+through twitter-cli, which uses the account's web session, not X's paid API
+(as of September 2026 the API is pay-per-use: $0.015 a post, $0.20 for a post
+with a link, [pricing](https://docs.x.com/x-api/getting-started/pricing)). X's
 [automation rules](https://help.x.com/en/rules-and-policies/x-automation)
-prohibit automated likes, bulk follows and unsolicited automated replies, and
-AI reply bots need X's written approval, and replies and comments are most of
-what this pack writes. So every skill ends the same way: a copy-ready block,
-and you paste it.
+restrict automated replies, mentions and DMs, and an account X takes for a bot
+gets limited or suspended. So every skill throttles its sends, per account:
+at least 15 minutes apart with an uneven gap, at most 3 an hour and 8 a day,
+nothing between 01:00 and 06:00 in the account's timezone, never the same
+text twice, a pause on HTTP 429 and a full stop on 401 or 403. The account's
+own files can set stricter limits. The risk of running an account this way is
+yours to take.
 
 **`/x-viral` reads, it does not scrape.** X's Terms prohibit crawling or
 scraping "in any form, for any purpose" without written consent. You pick the

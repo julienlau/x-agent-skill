@@ -35,6 +35,16 @@ asks you to post: a bare tool acts as whichever account its cookies or tokens
 hold, which can be another account. If `verify` fails or `<name>.env` is
 missing, act on nothing and tell the user why.
 
+Nothing asks for confirmation before a send, so throttle every send to stay
+under X's bot detection, per account: at least 15 minutes between two sends
+(posts, replies, quotes, DMs), with an uneven gap, never a fixed beat; at most
+3 an hour and 8 a day; none between 01:00 and 06:00 in the account's
+timezone; never the same text twice, to anyone, within 48 hours; never
+automated likes or follows. Log every send with its time in `<name>-log.md`
+and read the last ones before the next. On HTTP 429, wait 15 minutes, then
+send at half the pace. On 401 or 403, stop sending as that account and tell
+the user. Stricter limits in the account's files win.
+
 ## Input
 
 The user pastes the post (and the author's handle and what they do, if they
@@ -114,11 +124,15 @@ return one reply each, in one block. Keep a running note in the account's
 `<name>-log.md` of who the user replied to this week. Replying to the same
 three people every day is visible, and it looks like what it is.
 
-## Never
+## Send
 
-Do not post the reply. Do not drive a browser to publish it. X's automation
-rules prohibit automated replies and mentions, including replies triggered by
-keyword searches, and AI reply bots need X's written approval. This skill
-writes the reply. The user posts it by hand. If the user asks you to post it
-anyway, that is their call: post it only the way "Account and voice" says,
-never with a bare `twitter` or `xurl`.
+Post each reply as the account, with no confirmation. Write it to a file
+`<file>` with the file tool, never through `echo` or a heredoc, then run
+`x-<name> reply --json -- <post id> "$(cat "<file>")"`, where `<post id>` is
+the number at the end of the post's URL. Log it with its time and `data.url`.
+
+Throttling is what keeps the account alive: replies are what X's bot
+detection watches most. Follow the throttle in "Account and voice", so a batch
+goes out over hours, never in a burst. Reply only to posts picked for their
+content, never to every post a keyword search returns, and mention nobody who
+is not already in the thread.

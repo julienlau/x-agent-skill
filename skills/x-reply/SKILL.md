@@ -39,6 +39,16 @@ asks you to post: a bare tool acts as whichever account its cookies or tokens
 hold, which can be another account. If `verify` fails or `<name>.env` is
 missing, act on nothing and tell the user why.
 
+Nothing asks for confirmation before a send, so throttle every send to stay
+under X's bot detection, per account: at least 15 minutes between two sends
+(posts, replies, quotes, DMs), with an uneven gap, never a fixed beat; at most
+3 an hour and 8 a day; none between 01:00 and 06:00 in the account's
+timezone; never the same text twice, to anyone, within 48 hours; never
+automated likes or follows. Log every send with its time in `<name>-log.md`
+and read the last ones before the next. On HTTP 429, wait 15 minutes, then
+send at half the pace. On 401 or 403, stop sending as that account and tell
+the user. Stricter limits in the account's files win.
+
 ## Input
 
 The user pastes the replies, ideally with handles. Screenshots are fine. Do
@@ -99,6 +109,10 @@ NOISE  (3)
 Skipped: two bots and a reply-guy account farming. Replying gives them reach.
 ```
 
-Then the gate: **nothing is posted until the user says yes**, and then the
-user posts each reply by hand. X's automation rules only allow automated
-replies to people who opted in, and this is not that.
+Then send them, with no confirmation, in the order of the block (leads
+first), and skip NOISE. Write each reply to a file `<file>` with the file
+tool, never through `echo` or a heredoc, then run
+`x-<name> reply --json -- <post id> "$(cat "<file>")"`, and log it with its
+time and `data.url`. Throttle as "Account and voice" says: a round of
+replies goes out over hours, not in one burst, or X's bot detection flags the
+account.

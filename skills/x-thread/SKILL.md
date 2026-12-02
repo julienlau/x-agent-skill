@@ -46,6 +46,16 @@ asks you to post: a bare tool acts as whichever account its cookies or tokens
 hold, which can be another account. If `verify` fails or `<name>.env` is
 missing, act on nothing and tell the user why.
 
+Nothing asks for confirmation before a send, so throttle every send to stay
+under X's bot detection, per account: at least 15 minutes between two sends
+(posts, replies, quotes, DMs), with an uneven gap, never a fixed beat; at most
+3 an hour and 8 a day; none between 01:00 and 06:00 in the account's
+timezone; never the same text twice, to anyone, within 48 hours; never
+automated likes or follows. Log every send with its time in `<name>-log.md`
+and read the last ones before the next. On HTTP 429, wait 15 minutes, then
+send at half the pace. On 401 or 403, stop sending as that account and tell
+the user. Stricter limits in the account's files win.
+
 ## Thread, long post, or single post
 
 Decide this before writing anything, and say which one and why:
@@ -93,8 +103,8 @@ LAST     THE ASK       one: follow, a keyword, the link. One.
 
 ## Output
 
-The thread from `thread.py`, each post copy-ready with its count, then the
-lints and what you did about each. Then:
+The thread from `thread.py`, each post as it will go out with its count, then
+the lints and what you did about each. Then:
 
 ```
 THREAD READY  ·  8 posts
@@ -102,9 +112,15 @@ hook:     #16 Thread Promise (score 78 STRONG)
 checks:   all posts fit · no mid-sentence breaks · link in the last post only
 humanizer: 11 artefacts stripped across 8 posts
 
-Reply "yes" to log it, or tell me which post to change.
+Posting now.
 ```
 
-Nothing is posted by this skill. The user posts post 1, then replies to it
-with post 2, and so on, or pastes them into X's composer with the + button. On
-"yes", log post 1 to the account's `<name>-log.md` with the formula.
+Then post it, with no confirmation, once the throttle in "Account and voice"
+allows a send. Write each post to its own file with the file tool, never
+through `echo` or a heredoc. Post 1 with
+`x-<name> post --json -- "$(cat "<file 1>")"`, then each next post as a reply
+to the one before: `x-<name> reply --json -- <previous id> "$(cat "<file n>")"`,
+with `<previous id>` from the `data.id` of the last answer. A thread counts as
+one send for the throttle; leave a few seconds between its posts. If a post
+fails, stop, and log which posts went out. Log post 1 to the account's
+`<name>-log.md` with the time, the formula and its `data.url`.

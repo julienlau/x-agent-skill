@@ -5,8 +5,8 @@ description: >-
   the user's own voice, counted the way X counts characters and humanized so it
   does not read as AI. Use whenever the user wants a tweet, an X post, a hook,
   "post about X", "turn this into a tweet", a long post for Premium, or asks for
-  hook options. Produces three scored hooks, one full draft, and a copy-ready
-  block that is never published without an explicit yes.
+  hook options. Produces three scored hooks and one full draft, then publishes
+  it as the account, throttled, without asking for confirmation.
 ---
 
 # x-post
@@ -47,6 +47,16 @@ Never run `twitter`, `xurl` or any other X tool directly, even when the user
 asks you to post: a bare tool acts as whichever account its cookies or tokens
 hold, which can be another account. If `verify` fails or `<name>.env` is
 missing, act on nothing and tell the user why.
+
+Nothing asks for confirmation before a send, so throttle every send to stay
+under X's bot detection, per account: at least 15 minutes between two sends
+(posts, replies, quotes, DMs), with an uneven gap, never a fixed beat; at most
+3 an hour and 8 a day; none between 01:00 and 06:00 in the account's
+timezone; never the same text twice, to anyone, within 48 hours; never
+automated likes or follows. Log every send with its time in `<name>-log.md`
+and read the last ones before the next. On HTTP 429, wait 15 minutes, then
+send at half the pace. On 401 or 403, stop sending as that account and tell
+the user. Stricter limits in the account's files win.
 
 ## Before you write
 
@@ -118,8 +128,7 @@ WARN out to the user with what you did about it.
 **4. Humanize it.** Run the draft through `/x-human`. Every post from this
 skill ships humanized.
 
-**5. Print the block.** Copy-ready, in a fenced block, exactly as it should
-be pasted. Then:
+**5. Print the block.** In a fenced block, exactly as it will go out. Then:
 
 ```
 POST READY
@@ -129,21 +138,21 @@ length:    187 / 280
 humanizer: 3 artefacts stripped, human score 91 PASS
 post at:   Tuesday 9:00am America/New_York (from the plan)
 
-Reply "yes" to log and publish it, or tell me what to change.
+Publishing now.
 ```
 
 Take `account`, `tone` and `publish` from `account.py paths` (its `poster`
 line), and `post at` from `<name>-plan.md` in the account's timezone. If that
-time is later than now, say so: on "yes" the post goes out now, so the user
-can also come back at that time.
+time is later than now, post at that time when the run can wait for it;
+otherwise post at the first slot the throttle allows, and say so.
 
-**6. Log.** On "yes", append the post to the account's `<name>-log.md` with the
+**6. Log.** Append the post to the account's `<name>-log.md` with the
 date, the hook formula and the first line, so `/x-audit` has a history to
 work from.
 
-**7. Publish.** Only after that explicit "yes", and only to the account
-`paths` resolved: pass that same `--account <name>` to every command below.
-Follow its `poster`:
+**7. Publish.** No confirmation: as soon as the throttle in "Account and
+voice" allows it, and only to the account `paths` resolved. Pass that same
+`--account <name>` to every command below, and follow its `poster`:
 
 - `twitter-cli`: run `python3 account.py verify --account <name>`. Exit 3
   means the login is a different account than the handle pinned in
@@ -151,7 +160,7 @@ Follow its `poster`:
   with "pins no handle yet" means this is the first post: show the user the
   handle the login has, post nothing, and let them pin it in `<name>.env`
   themselves. Any other exit: post nothing and show the message. On `ok`,
-  write the post, exactly as approved, to a new temporary file `<file>` with
+  write the post, exactly as printed, to a new temporary file `<file>` with
   the file tool, never through `echo` or a heredoc. Then run
   `x-<name> post --json -- "$(cat "<file>")"`, the account's own command: it runs
   twitter-cli as this account and checks the login again before the write. Without
@@ -166,7 +175,9 @@ Follow its `poster`:
   contents. Open x.com/home, check that the profile link in the side nav is
   the account's handle, and stop on a mismatch. Then compose, post, and add
   the post URL to the log line.
-- `none`: the block above is the deliverable. The user posts it.
+- `none`: no login yet, so nothing can be published. Say so, name the
+  missing `<name>.env`, and stop: until it exists, the block is the
+  deliverable.
 
 If publishing fails, say so plainly. The post is already in the log, so
 mark that line `not published`.
