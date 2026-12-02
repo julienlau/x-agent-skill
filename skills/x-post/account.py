@@ -52,10 +52,11 @@ The agent never reads <name>.env; `account.py env` shows its key names, masked.
 
 `verify` and `exec` run the cli with only this account's TWITTER_* variables
 (inherited ones are dropped) and with HOME set to the account's own empty state
-folder (${XDG_STATE_HOME:-~/.local/state}/x-agent/<name>). When the login is
-rejected, twitter-cli quietly falls back to the cookies of any browser it finds
-under HOME, which would post as whoever is logged in there. Under that HOME
-there is no browser, so it fails instead. Its caches land there too, per account.
+folder (${XDG_STATE_HOME:-~/.local/state}/x-agent/<name>), the XDG base folders
+inside it. When the login is rejected, twitter-cli quietly falls back to the
+cookies of any browser it finds under HOME or $XDG_CONFIG_HOME, which would post
+as whoever is logged in there. In that folder there is no browser, so it fails
+instead. Its caches land there too, per account.
 
 The handle sits next to the login, untracked, and is pinned by the user: the
 first `verify` prints who the login is and stops until the user writes
@@ -744,9 +745,13 @@ def account_env(account):
     env = {k: v for k, v in os.environ.items() if not k.startswith("TWITTER_")}
     env.update(creds)
     home = cli_home(account)
-    # Every place twitter-cli and browser_cookie3 look for browser cookies starts there.
+    # Every place twitter-cli and browser_cookie3 look for browser cookies starts there,
+    # including the XDG base folders (twitter-cli 0.9 finds Zen under $XDG_CONFIG_HOME).
     for var in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA"):
         env[var] = home
+    for var, sub in (("XDG_CONFIG_HOME", ".config"), ("XDG_DATA_HOME", ".local/share"),
+                     ("XDG_CACHE_HOME", ".cache"), ("XDG_STATE_HOME", ".local/state")):
+        env[var] = os.path.join(home, sub)
     return env
 
 

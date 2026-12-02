@@ -6,7 +6,7 @@
 # Run as x-account, its first argument names the account.
 #
 # Every command goes through `account.py exec`: only that account's login (<name>.env), inherited
-# TWITTER_* dropped, HOME set to the account's own empty folder, so a rejected login cannot fall
+# TWITTER_* dropped, HOME and XDG_*_HOME set to the account's own empty folder, so a rejected login cannot fall
 # back to a browser's cookies. A command that may change something on X runs `account.py verify`
 # first: the login must be the handle pinned in <name>.env, or nothing is sent. Every argument is
 # checked, so a global flag before the subcommand (`x-acme -c post ...`) cannot skip it.

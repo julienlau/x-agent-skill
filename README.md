@@ -193,7 +193,7 @@ falls back to the cookies of any browser it finds in your home folder, which
 would post as whoever is logged in there. So `account.py verify` and `exec`
 run it with only this account's `TWITTER_*` variables (any set in your shell
 are dropped, `TWITTER_PROXY` included: put it in `<name>.env`) and with `HOME`
-set to the account's own empty folder,
+and the `XDG_*_HOME` folders set inside the account's own empty folder,
 `${XDG_STATE_HOME:-~/.local/state}/x-agent/<name>/`. There is no browser
 there, so a rejected login fails instead of switching accounts. `account.py`
 stops if a cookie store or a symlink ever appears in it. twitter-cli's caches
