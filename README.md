@@ -40,10 +40,12 @@ cd x-agent-skill && ./install.sh
 `install.sh` links every skill into each agent it finds (`~/.claude/skills`,
 `~/.codex/skills`, `~/.config/maki/skills`), so a `git pull` updates them all.
 Then it sets up the accounts folder: `shared.md`, `.gitignore`, `.env.example`,
-and a git repo. It is safe to re-run, and it never overwrites a skill folder it
-did not create (`--force` moves one aside). `--agents claude,codex` picks the
-agents, `--skills-dir DIR` adds any other, `--dry-run` shows what it would do,
-and `--uninstall` removes its links and keeps your accounts.
+and a git repo. It also links the account commands (see below) into `~/.local/bin`.
+It is safe to re-run, and it never overwrites a skill folder or command it did not
+create (`--force` moves one aside). `--agents claude,codex` picks the agents,
+`--skills-dir DIR` adds any other, `--bin-dir DIR` and `--no-bin` choose or skip the
+command folder, `--dry-run` shows what it would do, and `--uninstall` removes its
+links and keeps your accounts.
 
 Or as a Claude Code plugin:
 
@@ -166,7 +168,7 @@ The voice file's `poster:` and `cli:` decide how the post goes out:
 Whatever `poster:` says, nothing is published unless `<name>.env` holds a
 complete login: `account.py paths` reports `poster none` until it does.
 
-Account names here are not twitter-cli account names. twitter-cli (0.8.5)
+Account names here are not twitter-cli account names. twitter-cli (0.9.0)
 has no named accounts: each run uses the `TWITTER_AUTH_TOKEN` + `TWITTER_CT0`
 it finds in its environment, so each account's `<name>.env` is what ties a
 skill account to an X login. It takes `TWITTER_COOKIE` or that pair,
@@ -196,6 +198,17 @@ set to the account's own empty folder,
 there, so a rejected login fails instead of switching accounts. `account.py`
 stops if a cookie store or a symlink ever appears in it. twitter-cli's caches
 land there too, one set per account.
+
+Each account also gets its own command. `install.sh` links `x-account` and one
+`x-<name>` per account into `~/.local/bin`, a new account gets its command the next
+time you run it. `x-acme whoami` runs twitter-cli as acme and nothing
+else: the command's name is the account, so no argument can change it. A command
+that can change something on X (`post`, `reply`, `quote`, `like`, `follow`, ...)
+runs `account.py verify` first, and it does so even with a global flag in front
+(`x-acme -c post ...`). An account whose voice file names another `cli:` is
+refused by its command: use `account.py exec` for that one. DMs, mentions, mute and
+block are not twitter-cli commands: the command refuses them and names the
+account's `x-<name>-xurl` script, which this repo does not ship yet.
 
 ### Coming from 1.x
 

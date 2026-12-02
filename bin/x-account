@@ -1,0 +1,57 @@
+#!/bin/sh
+# x-account [<account>] <twitter-cli args>: run twitter-cli as one account of the x-agent pack.
+#
+# install.sh links this file as x-account and as x-<account> for each account in the accounts
+# folder. Run as x-<account>, the account is the link's name and no argument can change it.
+# Run as x-account, its first argument names the account.
+#
+# Every command goes through `account.py exec`: only that account's login (<name>.env), inherited
+# TWITTER_* dropped, HOME set to the account's own empty folder, so a rejected login cannot fall
+# back to a browser's cookies. A command that may change something on X runs `account.py verify`
+# first: the login must be the handle pinned in <name>.env, or nothing is sent. Every argument is
+# checked, so a global flag before the subcommand (`x-acme -c post ...`) cannot skip it.
+#
+# twitter-cli has no DMs, mentions, mute or block: those go to the account's xurl script.
+set -eu
+
+base=$(basename "$0")
+case "$base" in
+  x-account)
+    [ $# -ge 1 ] || { echo "usage: x-account <account> <twitter-cli command> [args]" >&2; exit 2; }
+    account=$1
+    shift ;;
+  x-*)
+    account=${base#x-} ;;
+  *)
+    echo "x-account: run it as x-<account> or as x-account <account>" >&2
+    exit 2 ;;
+esac
+
+REPO=$(dirname "$(readlink -f "$0")")/..
+ACCOUNT_PY=${X_AGENT_ACCOUNT_PY:-$REPO/skills/x-post/account.py}
+[ -f "$ACCOUNT_PY" ] || { echo "x-account: no $ACCOUNT_PY (set X_AGENT_ACCOUNT_PY)" >&2; exit 2; }
+
+voice=$(python3 "$ACCOUNT_PY" path voice --account "$account")
+declared=$(sed -n 's/^cli:[[:space:]]*//p' "$voice" | head -n 1)
+if [ -n "$declared" ] && [ "$declared" != twitter ]; then
+  echo "x-$account: $voice says cli: $declared, but this command runs twitter. Use account.py exec with $declared." >&2
+  exit 2
+fi
+
+write=0
+for arg in "$@"; do
+  case "$arg" in
+    dm|dms|mentions|mute|unmute|block|unblock)
+      echo "x-$account: twitter-cli has no '$arg'. Use x-$account-xurl for that." >&2
+      exit 2 ;;
+    post|reply|quote|retweet|unretweet|delete|like|unlike|follow|unfollow|\
+    bookmark|unbookmark|favorite|unfavorite|article-publish)
+      write=1 ;;
+  esac
+done
+
+if [ "$write" = 1 ]; then
+  python3 "$ACCOUNT_PY" verify --account "$account" >&2
+fi
+
+exec python3 "$ACCOUNT_PY" exec --account "$account" -- twitter "$@"

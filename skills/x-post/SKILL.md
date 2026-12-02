@@ -143,8 +143,10 @@ Follow its `poster`:
   themselves. Any other exit: post nothing and show the message. On `ok`,
   write the post, exactly as approved, to a new temporary file `<file>` with
   the file tool, never through `echo` or a heredoc. Then run
-  `python3 account.py exec --account <name> -- <cli> post --json -- "$(cat "<file>")"`,
-  where `<cli>` is the `cli` line of `paths`. Inside `"$(cat ...)"` the
+  `x-<name> post --json -- "$(cat "<file>")"`, the account's own command: it runs
+  twitter-cli as this account and checks the login again before the write. Without
+  that command on PATH, use `python3 account.py exec --account <name> -- <cli> post
+  --json -- "$(cat "<file>")"` with the `cli` line of `paths`. Inside `"$(cat ...)"` the
   shell does not expand the text, so `$4,200` and backticks go out as written,
   and `--` keeps a post that starts with `-` from being read as an option.
   On `"ok": true`, add `data.url` to the log line and delete `<file>`.

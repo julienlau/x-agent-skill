@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# install.sh: link the x-agent skills into your agents and set up the accounts folder.
-# Safe to re-run. Changes nothing outside the agent skill folders, the accounts folder,
+# install.sh: link the x-agent skills and account commands, and set up the accounts folder.
+# Safe to re-run. Changes nothing outside the agent skill folders, the bin folder, the accounts folder,
 # with --home the x-agent config file (${XDG_CONFIG_HOME:-~/.config}/x-agent/config),
-# and with --force a backup folder next to each skills folder.
+# and with --force a backup folder next to each skills or bin folder.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
 Usage: ./install.sh [options]
 
-Links every skills/x-* folder of this repo into each agent's skill folder, then
-sets up the accounts folder: shared.md, .gitignore, .env.example, a git repo.
+Links every skills/x-* folder of this repo into each agent's skill folder, links
+bin/x-account as x-account and as x-<name> for each account into the bin folder,
+then sets up the accounts folder: shared.md, .gitignore, .env.example, a git repo.
 Links, not copies: a `git pull` here updates every agent.
 
   --agents LIST     comma list of claude,codex,maki (default: every one installed)
@@ -18,8 +19,11 @@ Links, not copies: a `git pull` here updates every agent.
   --home DIR        accounts folder, saved to the x-agent config file for every skill
                     (default: $X_AGENT_HOME, else the saved one, else ~/x-agents)
   --no-home         only link the skills
-  --force           move a skill folder that is not a link to this repo out of the
-                    way, into <skills folder>.x-agent-backup-<time>/
+  --bin-dir DIR     folder for the account commands: x-account, and x-<name> per account
+                    (default: ~/.local/bin)
+  --no-bin          do not link the account commands
+  --force           move a skill folder or a command that is not a link to this repo out
+                    of the way, into <folder>.x-agent-backup-<time>/
   --uninstall       remove the links into this repo; the accounts folder is kept
   --dry-run         print what would change, change nothing
   -h, --help        this text
@@ -34,6 +38,8 @@ agents=""
 extra_dirs=()
 home=""
 do_home=1
+bin_dir="$HOME/.local/bin"
+do_bin=1
 force=0
 uninstall=0
 dry=0
@@ -51,6 +57,8 @@ while [ $# -gt 0 ]; do
     --skills-dir) value "$@"; extra_dirs+=("$2"); shift 2 ;;
     --home) value "$@"; home=$2; shift 2 ;;
     --no-home) do_home=0; shift ;;
+    --bin-dir) value "$@"; bin_dir=$2; shift 2 ;;
+    --no-bin) do_bin=0; shift ;;
     --force) force=1; shift ;;
     --uninstall) uninstall=1; shift ;;
     --dry-run) dry=1; shift ;;
@@ -71,6 +79,29 @@ report() {
 }
 
 real() { python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+
+# A link in a folder the skills loop does not cover (the bin folder), with the same rules: a link
+# to this repo is kept, anything else is skipped unless --force moves it into a backup folder.
+link_one() {
+  local d=$1 name=$2 s=$3 t ours=0 bak
+  t="$d/$name"
+  if [ -L "$t" ] && [ "$(real "$t")" = "$(real "$s")" ]; then ours=1; fi
+  if [ "$uninstall" = 1 ]; then
+    if [ "$ours" = 1 ]; then run rm "$t"; report "  removed  $name"; fi
+    return 0
+  fi
+  if [ "$ours" = 1 ]; then echo "  ok       $name"; return 0; fi
+  if [ -e "$t" ] || [ -L "$t" ]; then
+    if [ "$force" = 0 ]; then
+      echo "  skipped  $name: $t exists and is not a link to this repo (--force moves it aside)"
+      return 0
+    fi
+    bak="$d.x-agent-backup-$stamp"
+    [ -d "$bak" ] || run mkdir -p "$bak"
+    run mv "$t" "$bak/$name"; report "  moved    $name -> $bak/$name"
+  fi
+  run ln -s "$s" "$t"; report "  linked   $name"
+}
 
 agent_dir() {
   case "$1" in
@@ -141,6 +172,36 @@ for d in "${dirs[@]+"${dirs[@]}"}"; do
   done
 done
 
+if [ "$do_bin" = 1 ]; then
+  echo
+  echo "$bin_dir"
+  [ "$uninstall" = 1 ] || [ -d "$bin_dir" ] || run mkdir -p "$bin_dir"
+  if [ "$uninstall" = 1 ]; then
+    for link in "$bin_dir"/x-*; do
+      [ -L "$link" ] || continue
+      link_one "$bin_dir" "$(basename "$link")" "$REPO/bin/x-account"
+    done
+  else
+    link_one "$bin_dir" x-account "$REPO/bin/x-account"
+    bin_home_args=()
+    [ -n "$home" ] && bin_home_args=(--home "$home")
+    accounts_dir=$(python3 "$ACCOUNT_PY" path home "${bin_home_args[@]+"${bin_home_args[@]}"}")
+    for voice in "$accounts_dir"/*-voice.md; do
+      [ -e "$voice" ] || continue
+      name=$(basename "$voice" -voice.md)
+      if [ "$name" = account ]; then
+        echo "  skipped  x-$name: that name is the dispatcher"
+        continue
+      fi
+      link_one "$bin_dir" "x-$name" "$REPO/bin/x-account"
+    done
+    case ":$PATH:" in
+      *":$bin_dir:"*) ;;
+      *) echo "note: $bin_dir is not on PATH; the account commands need it" ;;
+    esac
+  fi
+fi
+
 if [ "$uninstall" = 1 ]; then
   report "Uninstalled. The accounts folder is untouched."
   exit 0
@@ -170,4 +231,5 @@ Next: add an account, fill in its files, then put its login and @handle in
 <name>.env (see .env.example).
   python3 "$ACCOUNT_PY" init <name> --short <s>
   python3 "$ACCOUNT_PY" paths --account <s>
+  x-<name> whoami      the account's own command, once its <name>.env is filled in
 EOF
